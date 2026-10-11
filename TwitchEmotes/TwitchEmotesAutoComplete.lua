@@ -4,6 +4,7 @@ local POPUP_W         = 250
 local MIN_CHARS       = 2     -- characters required after the ':' before showing
 
 local allNames       = nil    -- sorted list of all emote codes, built lazily
+local allLower       = nil    -- allNames lowercased, same indices
 local activeBox      = nil    -- the edit box currently driving the popup
 local acToken        = ""     -- the trailing ":query" token being completed
 local currentResults = nil    -- list of suggestion strings currently shown
@@ -18,6 +19,10 @@ local function buildNames()
         allNames[#allNames + 1] = k
     end
     table.sort(allNames)
+    allLower = {}
+    for i, n in ipairs(allNames) do
+        allLower[i] = n:lower()
+    end
 end
 
 -- true if every char of q appears in name in order (not necessarily contiguous)
@@ -25,10 +30,12 @@ local function isSubsequence(name, q)
     local qlen = #q
     if qlen == 0 then return false end
     local qi = 1
+    local qb = q:byte(qi)
     for ci = 1, #name do
-        if name:sub(ci, ci) == q:sub(qi, qi) then
+        if name:byte(ci) == qb then
             qi = qi + 1
             if qi > qlen then return true end
+            qb = q:byte(qi)
         end
     end
     return false
@@ -41,22 +48,22 @@ local function filterEmotes(query)
     local out  = {}
     local seen = {}
     -- 1. prefix matches
-    for _, n in ipairs(allNames) do
-        if n:lower():sub(1, #lq) == lq then
+    for i, n in ipairs(allNames) do
+        if allLower[i]:sub(1, #lq) == lq then
             out[#out + 1] = n; seen[n] = true
             if #out >= MAX_SUGGESTIONS then return out end
         end
     end
     -- 2. substring matches
-    for _, n in ipairs(allNames) do
-        if not seen[n] and n:lower():find(lq, 1, true) then
+    for i, n in ipairs(allNames) do
+        if not seen[n] and allLower[i]:find(lq, 1, true) then
             out[#out + 1] = n; seen[n] = true
             if #out >= MAX_SUGGESTIONS then return out end
         end
     end
     -- 3. fuzzy (subsequence) matches
-    for _, n in ipairs(allNames) do
-        if not seen[n] and isSubsequence(n:lower(), lq) then
+    for i, n in ipairs(allNames) do
+        if not seen[n] and isSubsequence(allLower[i], lq) then
             out[#out + 1] = n; seen[n] = true
             if #out >= MAX_SUGGESTIONS then return out end
         end

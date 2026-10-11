@@ -21,10 +21,21 @@ local function buildTexLookup()
     end
 end
 
+local lastEvent, lastMsg, lastLineID, lastProcessed
+local playerName
+
 function Emoticons_MessageFilter(self, event, msg, ...)
-    local sender = select(1, ...)
-    local isSelf = (sender == UnitName("player"))
+    local lineID = select(10, ...)
+    if msg == lastMsg and event == lastEvent and lineID == lastLineID then
+        return false, lastProcessed, ...
+    end
+    lastEvent, lastMsg, lastLineID = event, msg, lineID
+
+    local sender = ...
+    playerName = playerName or UnitName("player")
+    local isSelf = (sender == playerName)
     local processed = Emoticons_RunReplacement(msg)
+    lastProcessed = processed
     if processed ~= msg then
         if not texToEmote then buildTexLookup() end
         local counted = {}

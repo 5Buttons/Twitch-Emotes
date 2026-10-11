@@ -52,7 +52,8 @@ for i = 1, LIB_UIDROPDOWNMENU_MAXLEVELS do
         local fontName, fontHeight, fontFlags = _G["Lib_DropDownList1Button1NormalText"]:GetFont()
         LIB_UIDROPDOWNMENU_DEFAULT_TEXT_HEIGHT = fontHeight
     end
-    for j = 1, LIB_UIDROPDOWNMENU_MAXBUTTONS do
+    -- Button1-8 come from Lib_UIDropDownListTemplate; only create the extras
+    for j = LIB_UIDROPDOWNMENU_MINBUTTONS + 1, LIB_UIDROPDOWNMENU_MAXBUTTONS do
         local b = CreateFrame("Button", listFrameName.."Button"..j, f, "Lib_UIDropDownMenuButtonTemplate")
         b:SetID(j)
     end
@@ -97,7 +98,7 @@ function Lib_UIDropDownMenu_CreateFrames(level, index)
         newList:SetID(LIB_UIDROPDOWNMENU_MAXLEVELS)
         newList:SetWidth(180)
         newList:SetHeight(10)
-        for i=1, LIB_UIDROPDOWNMENU_MAXBUTTONS do
+        for i=LIB_UIDROPDOWNMENU_MINBUTTONS + 1, LIB_UIDROPDOWNMENU_MAXBUTTONS do
             local newButton = CreateFrame("Button", "Lib_DropDownList"..LIB_UIDROPDOWNMENU_MAXLEVELS.."Button"..i, newList, "Lib_UIDropDownMenuButtonTemplate")
             newButton:SetID(i)
         end

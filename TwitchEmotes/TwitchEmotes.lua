@@ -169,6 +169,8 @@ end
 
 local BuildOptionsTable, BuildFavOptionsTable  -- forward declarations; assigned below
 local favBlizPanel  -- set after AddToBlizOptions, used by the navigate button
+local warmIconsNow  -- assigned with the icon warmer; skips its delay when the menu opens
+local queueFavGroup -- assigned with the icon warmer; preloads a newly enabled group
 
 --Minimap Button
 function Emoticons_OnEvent(self, event, ...)
@@ -248,6 +250,7 @@ end
   function Emoticons_LoadChatFrameDropdown(self, level, menuList)
 	local info          = Lib_UIDropDownMenu_CreateInfo();
 	if (level or 1) == 1 then
+	  if warmIconsNow then warmIconsNow() end
 	  for k,v in ipairs(dropdown_options) do
 		if (Emoticons_Settings["FAVEMOTES"][k]) then
 		  info.hasArrow = true;
@@ -313,11 +316,8 @@ end
 	end
   end
   
-  function Emoticons_MessageFilter(self, event, msg, ...)
-	msg = Emoticons_RunReplacement(msg);
-	return false, msg, ...
-  end
-  
+  -- Emoticons_MessageFilter is defined in TwitchEmotesStats.lua
+
   function Emoticons_Deformat(msg)
 	for k,v in pairs(emoticons) do
 	  msg = string.gsub(msg, "|T"..defaultpack[k].."|t", v);
@@ -326,6 +326,10 @@ end
   end
   
   function Emoticons_RunReplacement(msg)
+	-- fast path: no hyperlinks to skip over
+	if not string.find(msg, "|H", 1, true) then
+	  return Emoticons_InsertEmoticons(msg)
+	end
 	local outstr = "";
 	local origlen = string.len(msg);
 	local startpos = 1;
@@ -384,28 +388,20 @@ end
     end
 end
   local EMOTE_DELIMITERS = "%s,'<>?-%.!"
+  local EMOTE_TOKEN = "[^" .. EMOTE_DELIMITERS .. "]+"
+
+  local function replaceEmoteToken(word)
+	local emote = emoticons[word]
+	local tex = emote and defaultpack[emote]
+	if not tex then return nil end
+	if (Emoticons_Settings["CLICKABLEEMOTES"]) then
+	  return "|Htel:" .. word .. "|h|T" .. tex .. "|t|h"
+	end
+	return "|T" .. tex .. "|t"
+  end
 
   function Emoticons_InsertEmoticons(msg)
-	local wrapPattern = "([" .. EMOTE_DELIMITERS .. "]+)"
-	for word in string.gmatch(msg, "[^" .. EMOTE_DELIMITERS .. "]+") do
-	  local emote = emoticons[word]
-	  if (emote and defaultpack[emote]) then
-		local tex = defaultpack[emote]
-		local core
-		if (Emoticons_Settings["CLICKABLEEMOTES"]) then
-		  core = "|Htel:" .. word .. "|h|T" .. tex .. "|t|h"
-		else
-		  core = "|T" .. tex .. "|t"
-		end
-		msg = string.gsub(msg, wrapPattern .. word .. wrapPattern, "%1" .. core .. "%2", 1)
-		msg = string.gsub(msg, wrapPattern .. word .. "$",         "%1" .. core,         1)
-		msg = string.gsub(msg, "^" .. word .. wrapPattern,         core .. "%1",         1)
-		msg = string.gsub(msg, "^" .. word .. "$",                 core)
-		msg = string.gsub(msg, wrapPattern .. word .. "(%c)",      "%1" .. core .. "%2", 1)
-		msg = string.gsub(msg, wrapPattern .. word .. wrapPattern, "%1" .. core .. "%2", 1)
-	  end
-	end
-	return msg;
+	return (string.gsub(msg, EMOTE_TOKEN, replaceEmoteToken))
   end
   
   function Emoticons_SetType(chattype,state)
@@ -441,9 +437,26 @@ do
     end
     Lib_UIDropDownMenu_CreateFrames(1, maxButtons)
 
+    -- Only groups enabled under Favourites are shown in the menu, so only those
+    -- are preloaded. Enabling a group later queues its icons (see queueFavGroup).
+    local WARM_DELAY      = 3     -- seconds after PLAYER_ENTERING_WORLD
+    local WARM_PER_FRAME  = 8
+    local WARM_MAX_MS     = 4     -- per-frame time budget
+    local RUSH_PER_FRAME  = 40
+    local RUSH_MAX_MS     = 12
+
     local pending, seen = {}, {}
-    for _, group in ipairs(dropdown_options) do
-        for i = 2, #group do 
+    local warmer = CreateFrame("Frame")
+    local retained = {}
+    local idx = 0
+    local wait = WARM_DELAY
+    local perFrame, maxMs = WARM_PER_FRAME, WARM_MAX_MS
+    local started = false
+
+    local function queueGroup(n)
+        local group = dropdown_options[n]
+        if not group then return end
+        for i = 2, #group do
             local tex = defaultpack[group[i]]
             if tex and not seen[tex] then
                 seen[tex] = true
@@ -451,14 +464,15 @@ do
             end
         end
     end
-
-    local warmer = CreateFrame("Frame")
-    local retained = {}
-    local idx = 0
-    warmer:SetScript("OnUpdate", function(self)
+    local function warmStep(self, elapsed)
+        if wait > 0 then
+            wait = wait - elapsed
+            return
+        end
         if InCombatLockdown() then return end
-        local budget = 15
-        while budget > 0 and idx < #pending do
+        local start = debugprofilestop()
+        local budget = perFrame
+        while budget > 0 and idx < #pending and debugprofilestop() - start < maxMs do
             idx = idx + 1
             local t = self:CreateTexture(nil, "BACKGROUND")
             t:SetTexture(pending[idx])
@@ -469,7 +483,29 @@ do
         if idx >= #pending then
             self:SetScript("OnUpdate", nil)
         end
+    end
+    warmer:RegisterEvent("PLAYER_ENTERING_WORLD")
+    warmer:SetScript("OnEvent", function(self)
+        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+        started = true
+        for n = 1, #dropdown_options do
+            if Emoticons_Settings["FAVEMOTES"][n] then queueGroup(n) end
+        end
+        self:SetScript("OnUpdate", warmStep)
     end)
+    warmIconsNow = function()
+        if idx >= #pending then return end
+        wait = 0
+        perFrame, maxMs = RUSH_PER_FRAME, RUSH_MAX_MS
+        warmer:SetScript("OnUpdate", warmStep)
+    end
+    queueFavGroup = function(n)
+        if not started then return end  -- the initial pass picks it up
+        queueGroup(n)
+        if idx < #pending then
+            warmer:SetScript("OnUpdate", warmStep)
+        end
+    end
 end
 
 -- ── AceConfig options tables ──────────────────────────────────────────────────
@@ -547,6 +583,7 @@ BuildFavOptionsTable = function()
                 func = function()
                     for n = 1, #dropdown_options do
                         Emoticons_Settings["FAVEMOTES"][n] = true
+                        if queueFavGroup then queueFavGroup(n) end
                     end
                 end,
             },
@@ -567,7 +604,10 @@ BuildFavOptionsTable = function()
             name = groupData[1],
             order = 10 + n,
             get = function() return Emoticons_Settings["FAVEMOTES"][n] end,
-            set = function(_, v) Emoticons_Settings["FAVEMOTES"][n] = v end,
+            set = function(_, v)
+                Emoticons_Settings["FAVEMOTES"][n] = v
+                if v and queueFavGroup then queueFavGroup(n) end
+            end,
         }
     end
     return opts
@@ -575,21 +615,20 @@ end
 
 -- ── Chat Bubble Emoticon Processing ──────────────────────────────────────────
 
-local EmoticonBubbles = {}
+local BUBBLE_TEX       = "Interface\\Tooltips\\ChatBubble-Background"
+local BUBBLE_SCAN_TIME = 1.0   -- seconds to keep scanning after a chat event
+local BUBBLE_INTERVAL  = 0.1
+
+local bubbleEvents = {
+    "CHAT_MSG_SAY", "CHAT_MSG_YELL",
+    "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER",
+    "CHAT_MSG_MONSTER_SAY", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_PARTY",
+}
+
+local bubbleText = setmetatable({}, { __mode = "k" })  -- frame -> FontString | false
 
 local function bubbleReplace(text)
-    if not Emoticons_Settings["BUBBLEEMOTES"] then return text end
-    local input = text .. " "
-    local cur = input
-    local prev
-    repeat
-        prev = cur
-        cur = Emoticons_RunReplacement(cur)
-    until cur == prev
-    if cur ~= input then
-        return cur
-    end
-    return text
+    return Emoticons_RunReplacement(text)
 end
 
 local function processFontString(fontString)
@@ -617,58 +656,62 @@ local function processFontString(fontString)
     end
 end
 
-function EmoticonBubbles:Setup()
-    local fs = CreateFrame("Frame"):CreateFontString()
-    local mt = getmetatable(fs).__index
-    local origSetText = mt.SetText
-
-    mt.SetText = function(self, text, ...)
-        if text and self:GetParent() and self:GetParent():GetParent() == WorldFrame then
-            local newText = bubbleReplace(text)
-            if newText ~= text then
-                -- drop the width constraint so wide emote textures render rather
-                -- than falling back to literal "|TInterface\...|t" text
-                self:SetWidth(0)
-            end
-            return origSetText(self, newText, ...)
+-- Returns the bubble's FontString, or false if the frame is not a chat bubble.
+local function classifyFrame(frame)
+    if frame:GetName() then return false end
+    local fs = false
+    local isBubble = false
+    for i = 1, select("#", frame:GetRegions()) do
+        local region = select(i, frame:GetRegions())
+        local otype = region:GetObjectType()
+        if otype == "Texture" and region:GetTexture() == BUBBLE_TEX then
+            isBubble = true
+        elseif otype == "FontString" then
+            fs = region
         end
-        return origSetText(self, text, ...)
     end
+    return isBubble and fs or false
 end
 
-function EmoticonBubbles:ProcessBubbles()
-    for i = 1, WorldFrame:GetNumChildren() do
-        local frame = select(i, WorldFrame:GetChildren())
-        if frame and frame:IsVisible() then
-            for j = 1, frame:GetNumChildren() do
-                local child = select(j, frame:GetChildren())
-                if child and child:GetObjectType() == "FontString" then
-                    processFontString(child)
-                end
-            end
-            for j = 1, frame:GetNumRegions() do
-                local region = select(j, frame:GetRegions())
-                if region and region:GetObjectType() == "FontString" then
-                    processFontString(region)
-                end
-            end
+local function scanBubbles()
+    local children = { WorldFrame:GetChildren() }
+    for i = 1, #children do
+        local frame = children[i]
+        local fs = bubbleText[frame]
+        if fs == nil then
+            fs = classifyFrame(frame)
+            bubbleText[frame] = fs
+        end
+        if fs and frame:IsShown() then
+            processFontString(fs)
         end
     end
 end
 
 local bubbleFrame = CreateFrame("Frame")
-bubbleFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-bubbleFrame:SetScript("OnEvent", function(self, event)
-    if event == "PLAYER_ENTERING_WORLD" then
-        EmoticonBubbles:Setup()
-        self:SetScript("OnUpdate", function(self, elapsed)
-            self.throttle = (self.throttle or 0.1) - elapsed
-            if self.throttle < 0 then
-                self.throttle = 0.1
-                EmoticonBubbles:ProcessBubbles()
-            end
-        end)
+local scanLeft, scanThrottle = 0, 0
+
+local function bubbleOnUpdate(self, elapsed)
+    scanThrottle = scanThrottle - elapsed
+    if scanThrottle > 0 then return end
+    scanThrottle = BUBBLE_INTERVAL
+    scanBubbles()
+    scanLeft = scanLeft - BUBBLE_INTERVAL
+    if scanLeft <= 0 then
+        self:SetScript("OnUpdate", nil)
     end
+end
+
+for _, ev in ipairs(bubbleEvents) do
+    bubbleFrame:RegisterEvent(ev)
+end
+bubbleFrame:SetScript("OnEvent", function(self)
+    if not Emoticons_Settings["BUBBLEEMOTES"] then return end
+    if scanLeft <= 0 then
+        scanThrottle = 0
+        self:SetScript("OnUpdate", bubbleOnUpdate)
+    end
+    scanLeft = BUBBLE_SCAN_TIME
 end)
 
 -- ── Clickable / hoverable emote hyperlinks ───────────────────────────────────
