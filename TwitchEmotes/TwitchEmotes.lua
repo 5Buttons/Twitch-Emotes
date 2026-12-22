@@ -1,7 +1,8 @@
+local _, ns = ...
 local LDB = LibStub("LibDataBroker-1.1")
 local LDBIcon = LibStub("LibDBIcon-1.0")
 
-Emoticons_Settings={
+local defaultSettings={
 	["CHAT_MSG_OFFICER"]=true,		--1
 	["CHAT_MSG_GUILD"]=true,		--2
 	["CHAT_MSG_PARTY"]=true,		--3
@@ -29,73 +30,12 @@ Emoticons_Settings={
 	["BUBBLEEMOTES"] = true,
 	["AUTOCOMPLETE"] = true,
 	["CLICKABLEEMOTES"] = true,
-	["FAVEMOTES"] = {true,true,true,true,true,true,true,true,true,true,
-	true,true,true,true,true,true,true,true,true,true,
-	true,true,true,true,true,true,true,true,}
+	["ANIMATEDEMOTES"] = true,
+	["FAVEMOTES"] = {},		--group number -> false when hidden; missing means shown
 
   };
+  Emoticons_Settings = defaultSettings;  -- replaced by the saved table, if any
   Emoticons_Eyecandy = false;
-  local origsettings = {
-	["CHAT_MSG_OFFICER"]=true,
-	["CHAT_MSG_GUILD"]=true,
-	["CHAT_MSG_PARTY"]=true,
-	["CHAT_MSG_PARTY_LEADER"]=true,
-	["CHAT_MSG_PARTY_GUIDE"]=true,
-	["CHAT_MSG_RAID"]=true,
-	["CHAT_MSG_RAID_LEADER"]=true,
-	["CHAT_MSG_RAID_WARNING"]=true,
-	["CHAT_MSG_SAY"]=true,
-	["CHAT_MSG_YELL"]=true,
-	["CHAT_MSG_WHISPER"]=true,
-	["CHAT_MSG_WHISPER_INFORM"]=true,
---	["CHAT_MSG_BN_WHISPER"]=true,
---	["CHAT_MSG_BN_WHISPER_INFORM"]=true,
---	["CHAT_MSG_BN_CONVERSATION"]=true,
-	["CHAT_MSG_CHANNEL"]=true,
-	["CHAT_MSG_INSTANCE_CHAT"]=true,
-	["MAIL"]=true,
-	["TWITCHBUTTON"]=true,
-	["sliderX"]=-35,
-	["sliderY"]=0,
-	["MinimapPos"] = 45,
-	["MINIMAPBUTTON"] = true,
-	["BUBBLEEMOTES"] = true,
-	["AUTOCOMPLETE"] = true,
-	["CLICKABLEEMOTES"] = true,
-	["FAVEMOTES"] = {true,true,true,true,true,true,true,true,true,true,
-	true,true,true,true,true,true,true,true,true,true,
-	true,true,true,true,true,true,true,true,}
-  };
-  local dropdown_options={
-	[01]=  {"Asmongold","asmon1","asmon2","asmon3","asmon4","asmonC","asmonCD","asmonD","asmonDad","asmonDaze","asmonDegen","asmonE","asmonE1","asmonE2","asmonE3","asmonE4","asmonFiend","asmonG","asmonGASM","asmonGet","asmonHide","asmonL","asmonLFR","asmonLove","asmonLong1","asmonLong2","asmonLong3","asmonLong4","asmonM","asmonOcean","asmonOrc","asmonTar","asmonP","asmonPower","asmonPray","asmonPrime","asmonR","asmonREE","asmonSad","asmonStare","asmonTiger","asmonUH","asmonW","asmonWHAT","asmonWHATR","asmonWOW"},
-	[02]=  {"Preachlfw","pgeBan","pgeBen","pgeBrian","pgeCheese","pgeChick","pgeClub","pgeCrisp","pgeDrama","pgeEdge","pgeEmma","pgeFish","pgeGhost","pgeHmm","pgeNem","pgeNoob","pgeOhno","pgeOhno2","pgePog","pgePug","pgeRay","pgeScience","pgeShame","pgeSherry"},
-	[03]=  {"BTTV+FFZ 1","tooDank","4Head","ANELE","AngelThump","BibleThump","bUrself","BBona","BabyRage","BlessRNG","BloodTrail","ConcernDoge","DogeWitIt","ConcernFroge","cmonBrother","cmonBruh","cmonBrug","HYPERBRUG","WTFF","DansGame","DatSheffy","D:","DD:","FacePalm","EleGiggle","eShrug","FailFish","FrankerZ","GabeN","gachiGASM","gachiHYPER","HandsUp","GivePLZ","TakeNRG","haHAA","HeyGuys","HotPokket","HYPERLUL","LUL","LULW","MegaLUL","MingLUL","MingLee","Jebaited","KKomrade"},
-	[04]=  {"BTTV+FFZ 2","Kappa","Kapp","KappaPride","Keepo","Kreygasm","MrDestructoid","NotLikeThis","NickyQ","OhMyDog","OpieOP","smileW","smileC","RSmile","RSmiling","RFrown","RGasp","RCool","RMeh","RWink","RWinkTongue","RTongue","RPatch","o_O","RTired","RHeart","PartyTime","PowerUpL","PowerUpR","ResidentSleeper","SeemsGood","SMOrc","Squid1","Squid2","Squid3","Squid4","SwiftRage","Thonk","HYPERTHONK","WideHard","TriHard","weSmart","WinnerWinner","WutFace","Wut","ZULUL","ZULOL"},
-	[05]=  {"Custom 1","peepoVW","NeckBeard","Krug","Depresstiny","DestiSenpaii","Disgustiny","GODSTINY","HmmStiny","Klappa","LeRuse","jerryWhat",":blinking:","NOBULLY","NoTears","OverRustle","PEPE","REE","SURPRISE","SWEATSTINY","YEE","VoHiYo","AYAYA","bjornoVV","bjornoVVona","chupBro","chupDerp","chupHappy","StareBruh","Clap","cptfriHE","Del","ednasly","endANELE","endBomb","AMAZIN","pokiW","ThisIsFine"},
-	[06]=  {"Custom 2","ANEBruh","endDawg","endFrench","endHarambe","endKyori","endNotLikeThis","HappyMerchant","HyperAngryMerchant","endRP","endTrump","FlipThis","fruitBug","LaurGasm","lockOmegatayys","marcithDerp","marcithMath","monkeyS","oldmorDim","PogCena","Popoga","mastahFloor","selyihHEY","SuicideThinking","BOGGED","Stonks","DogeKek","Joy2","LOLW","OMEGALOL","ZOINKS"},
-	[07]=  {"Greekgodx","greekA","greekBrow","greekDiet","greekGirl","greekGordo","greekGweek","greekHard","greekJoy","greekKek","greekM","greekMlady","greekOi","greekP","greekHYPERP","greekThink","greekPVC","greekSad","greekSheep","greekSleeper","greekSquad","greekT","greekTilt","greekWC","greekWhy","greekWtf","greekYikes"},
-	[08]=  {"nymn 1","nymn0","nymn1","nymn2","nymn3","nymn158","nymnA","nymnAww","nymnB","nymnBee","nymnBenis","nymnC","nymnCaptain","nymnCD","nymnCozy","nymnCREB","nymnCringe","nymnDab","nymnDeer","nymnE","nymnEU","nymnEZ","nymnFlag","nymnFlick","nymnG","nymnGasm","nymnGasp","nymnGnome","nymnGold","nymnGolden","nymnGun","nymnH","nymnHammer","nymnHmm","nymnHonk","nymnHydra","nymnJoy","nymnPog","nymnK","nymnKek","nymnKomrade","nymnL","nymnM","nymnNA","nymnNo","nymnNormie","nymnPains","nymnR"},
-	[09]=  {"nymn 2","nymnRaffle","nymnSad","nymnScuffed","nymnSmart","nymnSmol","nymnZ","nymnSon","nymnSoy","nymnSpurdo","nymnThink","nymnU","nymnV","nymnW","nymnWhy","nymnXD","nymnY","nymnFEEDME","nymn2x","nymnBiggus","nymnBridge","nymnCC","nymnCry","nymnElf","nymnFood","nymnKing","nymnOkay","nymnP","nymnPuke","nymnRupert","nymnS","nymnSleeper","nymnSmug","nymnStrong","nymnTransparent"},
-	[10]=  {"Drainerx","drxBrain","drxCS","drxD","drxSSJ","drxPog","drxDict","drxEyes","drxFE","drxED","drxFE1","drxED2","drxFEED","drxCri","drxGlad","drxGod","drxmonkaEYES","drxR","drxW","drxLit"},
-	[11]=  {"Emojis",":poop:",":blush:",":flush:",":door:",":zap:",":gun:",":hand:",":pray:",":joy:",":yum:",":rolling_eyes:",":smiley:",":wink:",":smirk:",":tired:",":weary:",":thinking:",":dragon:",":muscle:",":ok_hand:",":point_right:",":point_left:",":writing_hand:",":book:",":clock:",":crab:",":shrimp:",":rage:",":wheelchair:",":eye:",":eyes:",":eggplant:",":sweat_drops:",":peach:",":tongue:",":heart:",":kiss:",":100:",":oof:",":mega:",":bell:",":crown:",":question:"},
-	[12]=  {"Forsen 1","forsen1","forsen2","forsen3","forsen4","forsenAYAYA","forsenAYOYO","forsenBanned","forsenBee","forsenBlob","forsenBoys","forsenC","forsenCD","forsenChamp","forsenClown","forsenConnoisseur","forsenCool","forsenD","forsenDab","forsenDank","forsenDDK","forsenDED","forsenDiglett","forsenE","forsenEcardo","forsenEmote","forsenEmote2","forsenFajita","forsenFeels","forsenFur","forsenG","forsenGa","forsenGASM","forsenGrill","forsenGun","forsenH","forsenHappy","forsenHead","forsenHobo","forsenHorsen"},
-	[13]=  {"Forsen 2","forsenIQ","forsenJoy","forsenK","forsenKek","forsenKnife","forsenKraken","forsenL","forsenLewd","forsenLicence","forsenLooted","forsenLUL","forsenM","forsenMald","forsenMoney","forsenMonkey","forsenNam","forsenO","forsenODO","forsenOG","forsenOP","forsenP","forsenPepe","forsenPog","forsenPosture","forsenPosture1","forsenPosture2","forsenPuke","forsenPuke2","forsenPuke3","forsenPuke4","forsenPuke5","forsenR","forsenReally","forsenRedSonic","forsenRP","forsenS","forsenSambool","forsenScoots"},
-	[14]=  {"Forsen 3","forsenSheffy","forsenSith","forsenSkip","forsenSleeper","forsenSmile","forsenSS","forsenStein","forsenSwag","forsenT","forsenTILT","forsenTriggered","forsenW","forsenWC","forsenWeird","forsenWeird25","forsenWhat","forsenWhip","forsenWitch","forsenWTF","forsenWut","forsenX","forsenY","forsenYHD"},
-	[15]=  {"AdmiralBahroo","rooAww","rooBlank","rooBless","rooBlind","rooBonk","rooBooli","rooBot","rooCarry","rooCop","rooCry","rooCult","rooD","rooDab","rooDerp","rooDevil","rooDisgust","rooEZ","rooGift","rooHappy","rooLick","rooLick2","rooLove","rooMurica","rooNap","rooSleepy","rooNom","rooPog","rooPs","rooREE","rooScheme","rooSellout","rooSmush","rooThink","rooTHIVV","rooVV","rooWhine","rooWut"},
-	[16]=  {"VR 1","astrovrCry","astrovrRee","astrovrHi","CuteMelon","DrunkMelon","GaspMelon","HyperHappyMelon","HyperMelon","MelonGun","OwOMelon","RageMelon","ReeMelon","SadMelon","SweatMelon","tyrissBlush","tyrissBoop","tyrissComfy","tyrissDisappointed","tyrissGasp","tyrissGimme","tyrissGlare","tyrissHeadpat","tyrissHeart","tyrissHeartz","tyrissHi","tyrissHug","tyrissHyper","tyrissLul","tyrissLurk","tyrissPout","tyrissRee","tyrissRip","tyrissS","tyrissSad","tyrissSmug","tyrissSmugOwO","tyrissThink","tyrissVictory","ZevvyBlush"},
-	[17]=  {"VR 2","radiantAYAYA","radiantBlush","radiantBomb","radiantBoop","radiantComfy","radiantCry","radiantCult","radiantCute","radiantEEEEE","radiantEvil","radiantGimme","radiantGun","radiantHmm","radiantISee","radiantJam","radiantKek","radiantLag","radiantLick","radiantLurk","radiantNom","radiantOmega","radiantOmegaOWO","radiantOwO","radiantPat","radiantPepega","radiantPog","radiantPout","radiantREE","radiantSalute","radiantScared","radiantShrug","radiantSip","radiantSmile","radiantSmug","radiantSnoze","radiantStare","radiantTOS","radiantWave","radiantWeird","02Yum","02Dab","02Stare",":HEH:"},
-	[18]=  {"Pepe 1","EZ","FeelsAmazingMan","FeelsIncredibleMan","PepeBlyat","FeelsBetaMan","MALDD","FeelsBlushMan","FeelsTastyMan","FeelsCoolMan","FeelsCopterMan","FeelsCuteMan","FeelsPinkMan","PoggersHype","yikers","FeelsDrunkMan","PepeThumbsUp","FeelsEvilMan","NOP","UHM","YEP","FeelsGamerMan","FeelsSad","SadHug","FeelsMyFingerMan","FeelsStrongMan","monkaVirus",":think:","PepoHide","SMILERS","NOPERS","SMUGGERS","EVILSMILERS"},
-	[19]=  {"Pepe 2","FeelsTiredAF","PepeHug","HYPERS","JanCarlo","maximumautism","meAutism","monkaGIGA","monkaThink","monkaYou","monkaHands","monkaMEGA","monkaOMEGA","monkaS","monkaX","monkaT","monkaTOS","NA","nanoMEGA","peep","PepeHands","KEKWHands","PepperHands","PepeL","PepePoint","PepeOK","PepeNotOK","PepoThink","monkaStab","PepoScience","RandomPepe","PepeKMS","FeelsSuicideMan","FeelsDeadMan","SucksMan","WOAW"},
-	[20]=  {"Pepe 3","WeirdU","WeirdW","monkaU","monkaW","BadW","GoodW","OkayW","OkayLaugh","CringeW","TiredW","monkaPickle","PepeCozy","POOGERS","POGGIES","PepegaSad","PepegaHands","Weirdga","Okayga","Okayge","PepeFU","PepeCoffee","monkaStare","beanping","PepeScoots","GiggleHands","PepeHammer","PepeWizard","PepeBruh","PepeGang","FeelsRottenMan",":need:",":memes:",":drama:"},
-	[21]=  {"Pepe 4","PepePoo","SadPepe","PepeXD","PepeMods","monakHmm","FeelsOakyMan","FeelsWiredMan","PeepHand","monakS","PepeHmm","FeelsBoredMan","PepeCry","PepeJAM","WeirdJAM","FeelsFatMan","FUARK","PepeHeart","PepeCoolStory","FeelsCringeMan","PepePants","PepeM","ppFootbol","PepeAyy","PepeRun","PepeLegs","PepeReach","noClown","LULERS","PepeDisgust","SmugPepe","OMEGAEZ","PepePains"},
-	[22]=  {"peepo 1","peepoSalute","peepoCute","peepoLove","peepoPride","peepoWoW","peepoBlanket","peepoSenor","peepoStudy","peepoHmm","peepoSmile","peepoPee","peepoPoo","peepoTired","peepoSad","peepoS","peepoHug","peepoHugged","peepoAP","peepoEZ","peepoCool","peepoBeer","peepoFat","peepoHit","peepoFight","peepoPat","peepoSick","peepoBlush","peepoThink","peepoPlot","peepoWTF","peepoHide","peepoYes","peepoNo","peepoMaybe"},
-	[23]=  {"peepo 2","peepoRain","peepoKnight","peepoPeek","peepoShrug","peepoWave","peepoKiss","peepaKiss","peepoHands","peepoSip","peepoPants","peepoNolegs","peepoLip","peepoFA","peepoFH","peepoKEKW","peepoCringe","peepoExit","peepoGun","peepoPoint","peepoNOO","peepoGlad","peepoTeddy","peepoUgh","peepoSuspect","peepoSuspicious","peepoOK","peepoBored","peepoReallyHappy","pillowJammies","peepoFriends"},
-	[24]=  {"Suze4Mumes Life P1","beamBrah","beamB","CaptainSuze","peep420","JanCarlo2","mumes","peepoKnife","peepoStab","peepoH","PepeClown","SadHonk","ClownPain","ClownBall","SchubertSmile","PepeKing","peepoKing","peepoCrown","peepoWeirdCrown","PepeScience","peepoCozy","suzeOK","ANELELUL","bubby","FeelsCozyMan","miffs","peepoCheer","peepoCry","peepoDK","peepoMad","PepeBed","PepeChill","PepeCool","EZGiggle"},
-	[25]=  {"Suze4Mumes Life P2","FeelsShadowMan","PepeRuski","PepeSoldier","PepeGiggle","PepeKingLove","PepeSpartan","PepeSuspect","peepoChef","peepoChrist","peepoSuze","PepeCop","potter","PepeStudy","suze4animals","PepeGod","PepeWave","PepeHacker","PepeWheels","peepOK","peepKing","PepeSoldier","FeelsDankMan","spit1","spit2","suze4know","GAmer","PepeSmurf","PauseChamp","PogChampius","WeirdChampius","PogO"},
-	[26]=  {"Ren Custom P1","FLOPPERS","cmoN","OhISee","Poghurt","KEKW","KEKWeird","KEKSad","KEKL","BroKiss","pOg","Pogey","PogeyU","KKonaW","kkOna","DKKona","cmonEyes","TriKool","5Hard","TriPeek","TriEasy","TriGold","TriHardo","0Head","1Head","2Head","3Head","3Lass","4HEader","4Weird","4Shrug","4Mansion","5Head"},
-	[27]=  {"Ren Custom P2","PogWarts","noxSorry","AMAZINGA","BaconEffect",":fluff:",":fluff2:","PATHETIC","TriHardS","HYPERDANSGAMEW","LULWW","MaN","NaM","VaN","WhiteKnight","BlackKnight","PikaWOW","Boomer","WeirdChamp","WutChamp","StareChamp","OkayChamp","MaldChamp","DisappointChamp","SadChamp","OldChamp","SillyChamp","LULChamp","CrazyChamp","WeirdBruh"},
-	[28]=  {"Chromie", "Dedge", "CavemanBob","CcKekThas", "CcMile", "GusFring"},
-};
 
   function stripChars(str)
   local tableAccents = {}
@@ -169,8 +109,6 @@ end
 
 local BuildOptionsTable, BuildFavOptionsTable  -- forward declarations; assigned below
 local favBlizPanel  -- set after AddToBlizOptions, used by the navigate button
-local warmIconsNow  -- assigned with the icon warmer; skips its delay when the menu opens
-local queueFavGroup -- assigned with the icon warmer; preloads a newly enabled group
 
 --Minimap Button
 function Emoticons_OnEvent(self, event, ...)
@@ -180,7 +118,7 @@ function Emoticons_OnEvent(self, event, ...)
             return
         end
         
-        for k, v in pairs(origsettings) do
+        for k, v in pairs(defaultSettings) do
             if k ~= "MinimapPos" and Emoticons_Settings[k] == nil then
                 Emoticons_Settings[k] = v;
             end
@@ -250,9 +188,8 @@ end
   function Emoticons_LoadChatFrameDropdown(self, level, menuList)
 	local info          = Lib_UIDropDownMenu_CreateInfo();
 	if (level or 1) == 1 then
-	  if warmIconsNow then warmIconsNow() end
-	  for k,v in ipairs(dropdown_options) do
-		if (Emoticons_Settings["FAVEMOTES"][k]) then
+	  for k,v in ipairs(TwitchEmotes_dropdown_options) do
+		if (Emoticons_Settings["FAVEMOTES"][k] ~= false) then
 		  info.hasArrow = true;
 		  info.text = v[1];
 		  info.value = false;
@@ -263,11 +200,11 @@ end
 	  end
 	else
 	  local first=true;
-	  for ke,va in ipairs(dropdown_options[menuList]) do
+	  for ke,va in ipairs(TwitchEmotes_dropdown_options[menuList]) do
 		if (first) then
 		  first = false;
 		else
-		  info.text       = "|T"..defaultpack[va].."|t "..va;
+		  info.text       = "|T"..TwitchEmotes_defaultpack[va].."|t "..va;
 		  info.value      = va;
 		  info.func = Emoticons_Dropdown_OnClick;
 		  info.notCheckable = true;
@@ -319,16 +256,31 @@ end
   -- Emoticons_MessageFilter is defined in TwitchEmotesStats.lua
 
   function Emoticons_Deformat(msg)
-	for k,v in pairs(emoticons) do
-	  msg = string.gsub(msg, "|T"..defaultpack[k].."|t", v);
+	for k,v in pairs(TwitchEmotes_emoticons) do
+	  msg = string.gsub(msg, "|T"..TwitchEmotes_defaultpack[k].."|t", v);
 	end
 	return msg;
   end
   
+  -- The client moves a text up once for every image taller than the font, not once
+  -- per line, so many full-size emotes overlap the lines above. 12 px fits the font.
+  local EMOTE_SIZE = "(|TInterface\\AddOns\\TwitchEmotes\\Emotes\\[^|:]+):(%d+)[:,](%d+)|t"
+
+  local function shrinkEmotes(new, old)
+	if new == old then return new end  -- nothing inserted, keep sizes that are already set
+	local _, count = string.gsub(new, EMOTE_SIZE, "")
+	if count < 2 then return new end
+	local size = count == 2 and 24 or count == 3 and 21 or count <= 5 and 17 or count <= 8 and 14 or 12
+	return (string.gsub(new, EMOTE_SIZE, function(path, height, width)
+	  local h = math.min(size, height)
+	  return path .. ":" .. h .. ":" .. math.max(1, math.floor(width * h / height)) .. "|t"
+	end))
+  end
+
   function Emoticons_RunReplacement(msg)
 	-- fast path: no hyperlinks to skip over
 	if not string.find(msg, "|H", 1, true) then
-	  return Emoticons_InsertEmoticons(msg)
+	  return shrinkEmotes(Emoticons_InsertEmoticons(msg), msg)
 	end
 	local outstr = "";
 	local origlen = string.len(msg);
@@ -355,7 +307,7 @@ end
 	  end
 	end
   
-	return outstr;
+	return shrinkEmotes(outstr, msg);
   end
   
   function Emoticons_SetEyecandy(state)
@@ -390,10 +342,13 @@ end
   local EMOTE_DELIMITERS = "%s,'<>?-%.!"
   local EMOTE_TOKEN = "[^" .. EMOTE_DELIMITERS .. "]+"
 
+  ns.matchedEmotes = {}  -- emotes replaced since the last wipe; read by the statistics
+
   local function replaceEmoteToken(word)
-	local emote = emoticons[word]
-	local tex = emote and defaultpack[emote]
+	local emote = TwitchEmotes_emoticons[word]
+	local tex = emote and TwitchEmotes_defaultpack[emote]
 	if not tex then return nil end
+	ns.matchedEmotes[emote] = true
 	if (Emoticons_Settings["CLICKABLEEMOTES"]) then
 	  return "|Htel:" .. word .. "|h|T" .. tex .. "|t|h"
 	end
@@ -431,81 +386,11 @@ local EmoticonChatFrameDropDown = CreateFrame("Frame", "EmoticonChatFrameDropDow
 Lib_UIDropDownMenu_Initialize(EmoticonChatFrameDropDown, Emoticons_LoadChatFrameDropdown, "MENU", 1)
 
 do
-    local maxButtons = #dropdown_options
-    for _, group in ipairs(dropdown_options) do
+    local maxButtons = #TwitchEmotes_dropdown_options
+    for _, group in ipairs(TwitchEmotes_dropdown_options) do
         if #group > maxButtons then maxButtons = #group end
     end
     Lib_UIDropDownMenu_CreateFrames(1, maxButtons)
-
-    -- Only groups enabled under Favourites are shown in the menu, so only those
-    -- are preloaded. Enabling a group later queues its icons (see queueFavGroup).
-    local WARM_DELAY      = 3     -- seconds after PLAYER_ENTERING_WORLD
-    local WARM_PER_FRAME  = 8
-    local WARM_MAX_MS     = 4     -- per-frame time budget
-    local RUSH_PER_FRAME  = 40
-    local RUSH_MAX_MS     = 12
-
-    local pending, seen = {}, {}
-    local warmer = CreateFrame("Frame")
-    local retained = {}
-    local idx = 0
-    local wait = WARM_DELAY
-    local perFrame, maxMs = WARM_PER_FRAME, WARM_MAX_MS
-    local started = false
-
-    local function queueGroup(n)
-        local group = dropdown_options[n]
-        if not group then return end
-        for i = 2, #group do
-            local tex = defaultpack[group[i]]
-            if tex and not seen[tex] then
-                seen[tex] = true
-                pending[#pending + 1] = (string.gsub(tex, ":%d+:%d+$", ""))
-            end
-        end
-    end
-    local function warmStep(self, elapsed)
-        if wait > 0 then
-            wait = wait - elapsed
-            return
-        end
-        if InCombatLockdown() then return end
-        local start = debugprofilestop()
-        local budget = perFrame
-        while budget > 0 and idx < #pending and debugprofilestop() - start < maxMs do
-            idx = idx + 1
-            local t = self:CreateTexture(nil, "BACKGROUND")
-            t:SetTexture(pending[idx])
-            t:Hide()
-            retained[idx] = t
-            budget = budget - 1
-        end
-        if idx >= #pending then
-            self:SetScript("OnUpdate", nil)
-        end
-    end
-    warmer:RegisterEvent("PLAYER_ENTERING_WORLD")
-    warmer:SetScript("OnEvent", function(self)
-        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-        started = true
-        for n = 1, #dropdown_options do
-            if Emoticons_Settings["FAVEMOTES"][n] then queueGroup(n) end
-        end
-        self:SetScript("OnUpdate", warmStep)
-    end)
-    warmIconsNow = function()
-        if idx >= #pending then return end
-        wait = 0
-        perFrame, maxMs = RUSH_PER_FRAME, RUSH_MAX_MS
-        warmer:SetScript("OnUpdate", warmStep)
-    end
-    queueFavGroup = function(n)
-        if not started then return end  -- the initial pass picks it up
-        queueGroup(n)
-        if idx < #pending then
-            warmer:SetScript("OnUpdate", warmStep)
-        end
-    end
 end
 
 -- ── AceConfig options tables ──────────────────────────────────────────────────
@@ -562,6 +447,10 @@ BuildOptionsTable = function()
             clickableEmotes = { type = "toggle", name = "Clickable / hover emotes (show name on mouseover)", order = 28.6,
                 get = function() return Emoticons_Settings["CLICKABLEEMOTES"] end,
                 set = function(_, v) Emoticons_Settings["CLICKABLEEMOTES"] = v end },
+            animatedHeader  = { type = "header", name = "Animated Emotes", order = 28.7 },
+            animatedEmotes  = { type = "toggle", name = "Animate emotes in chat windows and chat bubbles", order = 28.8,
+                get = function() return Emoticons_Settings["ANIMATEDEMOTES"] end,
+                set = function(_, v) Emoticons_Settings["ANIMATEDEMOTES"] = v; ns.ApplyAnimationSetting() end },
             favHeader      = { type = "header", name = "Favourites", order = 29 },
             openFavs       = { type = "execute", name = "Open Favourite Groups", order = 30,
                 func = function()
@@ -581,16 +470,15 @@ BuildFavOptionsTable = function()
             enableAll = {
                 type = "execute", name = "Enable All", order = 1,
                 func = function()
-                    for n = 1, #dropdown_options do
+                    for n = 1, #TwitchEmotes_dropdown_options do
                         Emoticons_Settings["FAVEMOTES"][n] = true
-                        if queueFavGroup then queueFavGroup(n) end
                     end
                 end,
             },
             disableAll = {
                 type = "execute", name = "Disable All", order = 2,
                 func = function()
-                    for n = 1, #dropdown_options do
+                    for n = 1, #TwitchEmotes_dropdown_options do
                         Emoticons_Settings["FAVEMOTES"][n] = false
                     end
                 end,
@@ -598,15 +486,14 @@ BuildFavOptionsTable = function()
             spacer = { type = "header", name = "", order = 3 },
         },
     }
-    for n, groupData in ipairs(dropdown_options) do
+    for n, groupData in ipairs(TwitchEmotes_dropdown_options) do
         opts.args["fav_" .. n] = {
             type = "toggle",
             name = groupData[1],
             order = 10 + n,
-            get = function() return Emoticons_Settings["FAVEMOTES"][n] end,
+            get = function() return Emoticons_Settings["FAVEMOTES"][n] ~= false end,
             set = function(_, v)
                 Emoticons_Settings["FAVEMOTES"][n] = v
-                if v and queueFavGroup then queueFavGroup(n) end
             end,
         }
     end
@@ -626,6 +513,7 @@ local bubbleEvents = {
 }
 
 local bubbleText = setmetatable({}, { __mode = "k" })  -- frame -> FontString | false
+ns.bubbleText = bubbleText  -- read by the animator
 
 local function bubbleReplace(text)
     return Emoticons_RunReplacement(text)

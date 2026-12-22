@@ -1,0 +1,3 @@
+tools/check_emotes.lua
+tools/import_upstream.py
+tools/convert_blp.py
