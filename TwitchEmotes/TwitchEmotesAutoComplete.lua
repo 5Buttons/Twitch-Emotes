@@ -15,8 +15,10 @@ local applySelection          -- forward declaration (used by button OnClick)
 
 local function buildNames()
     allNames = {}
-    for k in pairs(emoticons) do
-        allNames[#allNames + 1] = k
+    for k in pairs(TwitchEmotes_emoticons) do
+        if not TwitchEmotes_ExcludedSuggestions[k] then
+            allNames[#allNames + 1] = k
+        end
     end
     table.sort(allNames)
     allLower = {}
@@ -155,9 +157,9 @@ local function showPopup(eb, results)
         if i <= n then
             local name = results[i]
             b.lbl:SetText(name)
-            -- icon: look up via emoticons map, fall back to direct defaultpack key
-            local key   = emoticons[name] or name
-            local entry = defaultpack[key]
+            -- icon: look up via TwitchEmotes_emoticons map, fall back to direct TwitchEmotes_defaultpack key
+            local key   = TwitchEmotes_emoticons[name] or name
+            local entry = TwitchEmotes_defaultpack[key]
             local tex   = entry and entry:match("(.*%.tga)")
             if tex then b.ico:SetTexture(tex); b.ico:Show()
             else        b.ico:Hide() end
@@ -196,8 +198,8 @@ local function onTextChanged(self)
     if suppress then return end
     if not Emoticons_Settings["AUTOCOMPLETE"] then hidePopup(); return end
     local text  = self:GetText()
-    -- trailing run starting at the last ':' with no whitespace after it
-    local token = text:match("(:[^%s]*)$")
+    -- trailing word starting with ':'; not "20:15" or "need:heal"
+    local token = text:match("^(:%S*)$") or text:match("%s(:%S*)$")
     if token then
         local query = token:sub(2)
         -- a second ':' means the term is "closed" (e.g. ":poop:") -> don't suggest

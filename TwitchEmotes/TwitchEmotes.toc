@@ -22,8 +22,11 @@ Libs\AceConfig-3.0\AceConfig-3.0.xml
 Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 
 Emotes.lua
+DropdownItems.lua
+AnimatedEmotes.lua
 UIDropDownMenuTemplates.xml
 UIDropDownMenu.lua
 TwitchEmotes.lua
+TwitchEmotesAnimator.lua
 TwitchEmotesAutoComplete.lua
 TwitchEmotesStats.lua

@@ -1,24 +1,17 @@
+local _, ns = ...
+
 -- Access the window by shift-clicking the minimap button.
 
 TwitchEmoteStatistics = TwitchEmoteStatistics or {}
 
 
 function TwitchEmotes_UpdateStats(emote, isSent)
-    if not defaultpack[emote] then return end
+    if not TwitchEmotes_defaultpack[emote] then return end
     if not TwitchEmoteStatistics[emote] then
         TwitchEmoteStatistics[emote] = { 0, 0 }
     end
     local s = TwitchEmoteStatistics[emote]
     if isSent then s[1] = s[1] + 1 else s[2] = s[2] + 1 end
-end
-
-local texToEmote = nil
-local function buildTexLookup()
-    texToEmote = {}
-    for emote, path in pairs(defaultpack) do
-        local tga = path:match("(.*%.tga)")
-        if tga then texToEmote[tga] = emote end
-    end
 end
 
 local lastEvent, lastMsg, lastLineID, lastProcessed
@@ -33,22 +26,13 @@ function Emoticons_MessageFilter(self, event, msg, ...)
 
     local sender = ...
     playerName = playerName or UnitName("player")
-    local isSelf = (sender == playerName)
+    -- for a whisper we sent, the "sender" is the recipient
+    local isSelf = sender == playerName or event == "CHAT_MSG_WHISPER_INFORM"
+    wipe(ns.matchedEmotes)
     local processed = Emoticons_RunReplacement(msg)
     lastProcessed = processed
-    if processed ~= msg then
-        if not texToEmote then buildTexLookup() end
-        local counted = {}
-        for texPath in processed:gmatch("|T(.-)|t") do
-            local tga = texPath:match("(.*%.tga)")
-            if tga then
-                local emote = texToEmote[tga]
-                if emote and not counted[emote] then
-                    TwitchEmotes_UpdateStats(emote, isSelf)
-                    counted[emote] = true
-                end
-            end
-        end
+    for emote in pairs(ns.matchedEmotes) do
+        TwitchEmotes_UpdateStats(emote, isSelf)
     end
     return false, processed, ...
 end
@@ -73,7 +57,7 @@ local seenLines    = {}
 local statsWin     = nil
 
 local function emoteTga(emote)
-    local path = emote and defaultpack[emote]
+    local path = emote and TwitchEmotes_defaultpack[emote]
     return path and path:match("(.*%.tga)") or nil
 end
 
@@ -129,7 +113,7 @@ local function computeStats()
     sentKeys, seenKeys = {}, {}
     local totalSent, totalSeen = 0, 0
     for emote, s in pairs(TwitchEmoteStatistics) do
-        if defaultpack[emote] then
+        if TwitchEmotes_defaultpack[emote] then
             if s[1] and s[1] > 0 then sentKeys[#sentKeys + 1] = emote; totalSent = totalSent + s[1] end
             if s[2] and s[2] > 0 then seenKeys[#seenKeys + 1] = emote; totalSeen = totalSeen + s[2] end
         end
