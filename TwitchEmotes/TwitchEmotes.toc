@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\TwitchEmotes\Emotes\1337.tga
 ## Notes: Adds popular Twitch & Discord emotes to your chat. Developed by Ren - 3.3.5a backport by Fivebuttons 
 ## Author: Ren
-## Version: v2.1
+## Version: v2.2
 ## SavedVariables: Emoticons_Settings Emoticons_Eyecandy TwitchEmoteStatistics
 ## OptionalDeps: LibStub
 
